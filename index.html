@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>即時收入顯示器</title>
+    <style>
+        /* 全黑背景美學 */
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+            margin: 0;
+        }
+
+        .header {
+            width: 100%;
+            max-width: 800px;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #888;
+        }
+
+        hr {
+            width: 100%;
+            max-width: 800px;
+            border: 0;
+            border-top: 1px solid #333;
+            margin-bottom: 40px;
+        }
+
+        .container {
+            display: flex;
+            gap: 40px;
+            width: 100%;
+            max-width: 800px;
+            flex-wrap: wrap;
+        }
+
+        /* 左側輸入區 */
+        .input-section {
+            flex: 1;
+            min-width: 280px;
+        }
+
+        h1 { font-size: 2.5rem; margin-bottom: 30px; }
+
+        .form-group { margin-bottom: 20px; }
+
+        label { display: block; margin-bottom: 8px; color: #aaa; }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        #startBtn { background-color: #fff; color: #000; }
+        #stopBtn { background-color: #333; color: #fff; }
+        button:hover { opacity: 0.8; }
+
+        /* 右側顯示區 */
+        .display-section {
+            flex: 1.5;
+            background: #111;
+            border-radius: 16px;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-width: 300px;
+            border: 1px solid #222;
+        }
+
+        .label-text { color: #888; margin-bottom: 10px; font-size: 0.9rem; }
+
+        .money-display {
+            font-size: 4rem;
+            font-weight: 700;
+            font-family: 'Courier New', Courier, monospace;
+            margin-bottom: 20px;
+        }
+
+        .sub-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            border-top: 1px solid #222;
+            padding-top: 20px;
+        }
+
+        .info-card { background: #1a1a1a; padding: 15px; border-radius: 8px; }
+        .info-val { font-size: 1.2rem; margin-top: 5px; color: #4ade80; }
+    </style>
+</head>
+<body>
+
+    <div class="header">Wan 製作</div>
+    <hr>
+
+    <div class="container">
+        <div class="input-section">
+            <h1>偷懶中</h1>
+            <div class="form-group">
+                <label>輸入年薪 (TWD)</label>
+                <input type="number" id="annualSalary" placeholder="例如 1,000,000" value="1000000">
+            </div>
+            <div class="btn-group">
+                <button id="startBtn" onclick="startCounter()">開始計時</button>
+                <button id="stopBtn" onclick="stopCounter()">停止</button>
+            </div>
+        </div>
+
+        <div class="display-section">
+            <div class="label-text">當前累計收入</div>
+            <div class="money-display">$ <span id="currentMoney">0.0000</span></div>
+            
+            <div class="sub-info">
+                <div class="info-card">
+                    <div class="label-text">每秒賺取</div>
+                    <div class="info-val" id="perSecond">$ 0.00</div>
+                </div>
+                <div class="info-card">
+                    <div class="label-text">每分鐘賺取</div>
+                    <div class="info-val" id="perMinute">$ 0.00</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let timer = null;
+        let totalEarned = 0;
+        let startTime = null;
+
+        function startCounter() {
+            if (timer) return; // 防止重複點擊
+
+            const salary = document.getElementById('annualSalary').value;
+            if (!salary || salary <= 0) {
+                alert("請輸入正確的年薪");
+                return;
+            }
+
+            // 計算邏輯 (假設一年工作 250 天，每天 8 小時)
+            // 你也可以改為單純除以 365 天 * 24 小時來計算「不眠不休的收入」
+            const workHoursPerYear = 250 * 8; 
+            const perSecondRate = salary / workHoursPerYear / 3600;
+            
+            // 更新 UI 上的每秒/每分資訊
+            document.getElementById('perSecond').innerText = `$ ${perSecondRate.toFixed(4)}`;
+            document.getElementById('perMinute').innerText = `$ ${(perSecondRate * 60).toFixed(2)}`;
+
+            startTime = Date.now();
+            
+            // 每 50 毫秒更新一次畫面，保持流暢感
+            timer = setInterval(() => {
+                const now = Date.now();
+                const elapsedSeconds = (now - startTime) / 1000;
+                totalEarned = elapsedSeconds * perSecondRate;
+                
+                document.getElementById('currentMoney').innerText = totalEarned.toFixed(4);
+            }, 50);
+
+            document.getElementById('startBtn').innerText = "運行中...";
+            document.getElementById('startBtn').style.backgroundColor = "#4ade80";
+        }
+
+        function stopCounter() {
+            clearInterval(timer);
+            timer = null;
+            document.getElementById('startBtn').innerText = "繼續計時";
+            document.getElementById('startBtn').style.backgroundColor = "#fff";
+        }
+    </script>
+</body>
+</html>
